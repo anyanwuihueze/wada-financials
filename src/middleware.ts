@@ -17,6 +17,11 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
+  // Allow guest access to the dashboard for the demo
+  if (pathname === '/dashboard') {
+    return NextResponse.next();
+  }
+
   // If user is trying to access a protected route without being logged in
   if (!isPublicPage && !token) {
     return NextResponse.redirect(new URL('/login', request.url));

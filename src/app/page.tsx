@@ -58,8 +58,8 @@ export default function HomePage() {
             </p>
             <div className="mt-10 flex items-center justify-center gap-x-6">
               <Button asChild size="lg">
-                <Link href="/signup">
-                  Get Started for Free
+                <Link href="/dashboard">
+                  Try the App
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>
@@ -172,8 +172,8 @@ export default function HomePage() {
             </p>
             <div className="mt-10 flex items-center justify-center gap-x-6">
               <Button asChild size="lg">
-                <Link href="/signup">
-                  Create Your Account
+                <Link href="/dashboard">
+                  Try the App Now
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>

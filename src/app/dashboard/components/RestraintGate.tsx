@@ -14,11 +14,20 @@ import { useToast } from '@/hooks/use-toast';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { useTransition } from 'react';
 
-export default function RestraintGate() {
+interface RestraintGateProps {
+    isGuest?: boolean;
+    onGuestProceed?: () => void;
+}
+
+export default function RestraintGate({ isGuest = false, onGuestProceed }: RestraintGateProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
   const handleProceed = () => {
+    if (isGuest && onGuestProceed) {
+        onGuestProceed();
+        return;
+    }
     startTransition(async () => {
       try {
         await updateUserState('GATE_PASSED');

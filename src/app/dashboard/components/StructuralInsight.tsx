@@ -17,6 +17,8 @@ import { useTransition } from 'react';
 
 interface StructuralInsightProps {
   userProfile: UserProfile;
+  isGuest?: boolean;
+  onGuestProceed?: () => void;
 }
 
 function getInsight(financials: UserProfile['financials']) {
@@ -39,12 +41,16 @@ function getInsight(financials: UserProfile['financials']) {
   };
 }
 
-export default function StructuralInsight({ userProfile }: StructuralInsightProps) {
+export default function StructuralInsight({ userProfile, isGuest = false, onGuestProceed }: StructuralInsightProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const insight = getInsight(userProfile.financials);
 
   const handleProceed = () => {
+    if (isGuest && onGuestProceed) {
+      onGuestProceed();
+      return;
+    }
     startTransition(async () => {
       try {
         await updateUserState('INSIGHT_ACKNOWLEDGED');

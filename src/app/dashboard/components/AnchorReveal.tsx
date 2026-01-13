@@ -17,6 +17,8 @@ import { useToast } from '@/hooks/use-toast';
 
 interface AnchorRevealProps {
   userProfile: UserProfile;
+  isGuest?: boolean;
+  onGuestProceed?: () => void;
 }
 
 function calculateInefficiency(financials: UserProfile['financials']) {
@@ -30,12 +32,16 @@ function calculateInefficiency(financials: UserProfile['financials']) {
   return { low, high, average };
 }
 
-export default function AnchorReveal({ userProfile }: AnchorRevealProps) {
+export default function AnchorReveal({ userProfile, isGuest = false, onGuestProceed }: AnchorRevealProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const { low, high, average } = calculateInefficiency(userProfile.financials);
 
   const handleProceed = () => {
+    if (isGuest && onGuestProceed) {
+        onGuestProceed();
+        return;
+    }
     startTransition(async () => {
       try {
         await updateUserState('ANCHOR_REVEALED');

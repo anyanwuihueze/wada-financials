@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useTransition } from 'react';
 import { saveFinancials } from '@/lib/actions';
 import { ArrowRight, DollarSign } from 'lucide-react';
+import type { FinancialProfile } from '@/lib/types';
 
 const formSchema = z.object({
   monthlyIncome: z.coerce.number().min(0, 'Income must be positive.'),
@@ -35,7 +36,12 @@ const formSchema = z.object({
   debtInterestRate: z.coerce.number().min(0, 'Interest rate must be positive.').max(100, "Rate can't exceed 100%."),
 });
 
-export default function HookFlow() {
+interface HookFlowProps {
+  isGuest?: boolean;
+  onGuestSubmit?: (values: FinancialProfile) => void;
+}
+
+export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowProps) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
 
@@ -51,6 +57,11 @@ export default function HookFlow() {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
+    if (isGuest && onGuestSubmit) {
+      onGuestSubmit(values);
+      return;
+    }
+
     startTransition(async () => {
       try {
         await saveFinancials(values);
