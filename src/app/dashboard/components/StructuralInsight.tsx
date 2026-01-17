@@ -9,11 +9,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { updateUserState } from '@/lib/actions';
+import { getAiStructuralInsight, updateUserState } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
-import type { UserProfile } from '@/lib/types';
+import type { AiStructuralInsight, UserProfile } from '@/lib/types';
 import { ArrowRight, Lightbulb } from 'lucide-react';
-import { useTransition } from 'react';
+import { useTransition, useState, useEffect } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface StructuralInsightProps {
   userProfile: UserProfile;
@@ -21,37 +22,44 @@ interface StructuralInsightProps {
   onGuestProceed?: () => void;
 }
 
-function getInsight(financials: UserProfile['financials']) {
-  if (!financials || !financials.totalDebt || financials.debtInterestRate <= 8) {
-    return {
-      title: "Strong Foundation",
-      problem: "Your financial structure shows no major inefficiencies. This is an excellent position to be in.",
-      lever: "The key now is to maintain this stability. Continue to manage expenses, save consistently, and avoid unnecessary debt.",
-      hasProblem: false,
-    };
-  }
-
-  const monthlyCost = Math.round((financials.totalDebt * (financials.debtInterestRate / 100)) / 12);
-  
-  return {
-    title: "High-Interest Debt Drag",
-    problem: `Your debt is costing you approximately $${monthlyCost} every month. This actively works against your efforts to save and build wealth.`,
-    lever: "The most powerful corrective action is to aggressively pay down this debt. Every dollar towards the principal reduces the drag and accelerates your journey to a stable foundation.",
-    hasProblem: true,
-  };
-}
-
 export default function StructuralInsight({ userProfile, isGuest = false, onGuestProceed }: StructuralInsightProps) {
-  const [isPending, startTransition] = useTransition();
+  const [isProceeding, startProceedTransition] = useTransition();
   const { toast } = useToast();
-  const insight = getInsight(userProfile.financials);
+  
+  const [insight, setInsight] = useState<AiStructuralInsight | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchInsight = async () => {
+      if (!userProfile.financials) {
+          setError("Financial data is missing.");
+          setIsLoading(false);
+          return;
+      }
+      setIsLoading(true);
+      setError(null);
+      
+      const result = await getAiStructuralInsight(userProfile.financials);
+
+      if (result.success && result.insight) {
+        setInsight(result.insight);
+      } else {
+        setError(result.error || "An unknown error occurred.");
+      }
+      setIsLoading(false);
+    };
+
+    fetchInsight();
+  }, [userProfile.financials]);
+
 
   const handleProceed = () => {
     if (isGuest && onGuestProceed) {
       onGuestProceed();
       return;
     }
-    startTransition(async () => {
+    startProceedTransition(async () => {
       try {
         await updateUserState('INSIGHT_ACKNOWLEDGED');
       } catch (error) {
@@ -64,21 +72,31 @@ export default function StructuralInsight({ userProfile, isGuest = false, onGues
     });
   };
 
-  return (
-    <div className="flex justify-center items-center h-full">
-      <Card className="w-full max-w-2xl text-center shadow-2xl">
-        <CardHeader>
-          <div className="mx-auto bg-accent/20 rounded-full p-3 w-fit">
-            <Lightbulb className="h-10 w-10 text-accent" />
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <div className="space-y-6">
+          <div className="p-6 rounded-lg border bg-background space-y-2">
+            <Skeleton className="h-6 w-1/2" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
           </div>
-          <CardTitle className="text-3xl font-bold mt-4">
-            Your Primary Structural Insight
-          </CardTitle>
-          <CardDescription className="text-lg">
-            This is the most critical area to address right now.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6 text-left bg-card py-8 px-6 sm:px-10">
+          <div className="p-6 rounded-lg border bg-background space-y-2">
+            <Skeleton className="h-6 w-1/3" />
+            <Skeleton className="h-4 w-full" />
+             <Skeleton className="h-4 w-4/5" />
+          </div>
+        </div>
+      )
+    }
+
+    if (error) {
+       return <p className="text-destructive text-center">{error}</p>
+    }
+
+    if (insight) {
+      return (
+         <div className="space-y-6 text-left bg-card">
             <div className="p-6 rounded-lg border bg-background">
                 <h3 className="font-semibold text-lg text-primary">{insight.title}</h3>
                 <p className="text-muted-foreground mt-2">
@@ -91,11 +109,34 @@ export default function StructuralInsight({ userProfile, isGuest = false, onGues
                     <span className="font-semibold text-foreground">The Action: </span> {insight.lever}
                 </p>
             </div>
+        </div>
+      )
+    }
+    
+    return null;
+  }
+
+  return (
+    <div className="flex justify-center items-center h-full">
+      <Card className="w-full max-w-2xl text-center shadow-2xl">
+        <CardHeader>
+          <div className="mx-auto bg-accent/20 rounded-full p-3 w-fit">
+            <Lightbulb className="h-10 w-10 text-accent" />
+          </div>
+          <CardTitle className="text-3xl font-bold mt-4">
+            Your Primary Structural Insight
+          </CardTitle>
+          <CardDescription className="text-lg">
+            Our AI has analyzed your profile. This is the most critical area to address.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="py-8 px-6 sm:px-10">
+            {renderContent()}
         </CardContent>
         <CardFooter>
-          <Button onClick={handleProceed} disabled={isPending} size="lg" className="mx-auto">
-            {isPending ? 'Acknowledging...' : 'I Understand, What\'s Next?'}
-            {!isPending && <ArrowRight className="ml-2 h-5 w-5" />}
+          <Button onClick={handleProceed} disabled={isProceeding || isLoading} size="lg" className="mx-auto">
+            {isProceeding ? 'Acknowledging...' : 'I Understand, What\'s Next?'}
+            {!isProceeding && <ArrowRight className="ml-2 h-5 w-5" />}
           </Button>
         </CardFooter>
       </Card>

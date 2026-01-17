@@ -21,6 +21,12 @@ export interface WeeklyReflection {
   reflection: string;
 }
 
+export interface AiStructuralInsight {
+  title: string;
+  problem: string;
+  lever: string;
+}
+
 export interface UserProfile {
   uid: string;
   email: string;
