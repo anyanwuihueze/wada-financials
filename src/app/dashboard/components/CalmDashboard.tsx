@@ -183,7 +183,8 @@ export default function CalmDashboard({ userProfile, isGuest = false }: CalmDash
                                 <Sparkles className="ml-2 h-4 w-4" />
                             </Button>
                         </form>
-                        </CardContent>
+                        </Form>
+                    </CardContent>
                 </Card>
             </div>
         </div>
@@ -261,7 +262,8 @@ export default function CalmDashboard({ userProfile, isGuest = false }: CalmDash
                   {!isPending && <Sparkles className="ml-2 h-4 w-4" />}
                 </Button>
               </form>
-            </CardContent>
+            </Form>
+          </CardContent>
           
             {allReflections.length > 0 && (
             <CardFooter className="flex-col items-start gap-4 pt-6 mt-6 border-t">
