@@ -106,7 +106,7 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
                     <div className="relative">
                       <InputAdornment><DollarSign className="h-4 w-4" /></InputAdornment>
                       <FormControl>
-                        <Input type="number" placeholder="5000" className="pl-8" {...field} />
+                        <Input type="number" placeholder="5000" className="pl-8" {...field} value={field.value ?? ''} />
                       </FormControl>
                     </div>
                     <FormMessage />
@@ -122,7 +122,7 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
                     <div className="relative">
                       <InputAdornment><DollarSign className="h-4 w-4" /></InputAdornment>
                       <FormControl>
-                        <Input type="number" placeholder="3500" className="pl-8" {...field} />
+                        <Input type="number" placeholder="3500" className="pl-8" {...field} value={field.value ?? ''} />
                       </FormControl>
                     </div>
                     <FormMessage />
@@ -138,7 +138,7 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
                     <div className="relative">
                       <InputAdornment><DollarSign className="h-4 w-4" /></InputAdornment>
                       <FormControl>
-                        <Input type="number" placeholder="1000" className="pl-8" {...field} />
+                        <Input type="number" placeholder="1000" className="pl-8" {...field} value={field.value ?? ''} />
                       </FormControl>
                     </div>
                     <FormMessage />
@@ -155,7 +155,7 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
                       <div className="relative">
                         <InputAdornment><DollarSign className="h-4 w-4" /></InputAdornment>
                         <FormControl>
-                          <Input type="number" placeholder="10000" className="pl-8" {...field} />
+                          <Input type="number" placeholder="10000" className="pl-8" {...field} value={field.value ?? ''} />
                         </FormControl>
                       </div>
                       <FormDescription className="text-xs">Credit cards, personal loans, etc.</FormDescription>
@@ -171,7 +171,7 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
                       <FormLabel>Average Interest Rate</FormLabel>
                       <div className="relative">
                         <FormControl>
-                          <Input type="number" placeholder="21.5" step="0.1" className="pr-8" {...field} />
+                          <Input type="number" placeholder="21.5" step="0.1" className="pr-8" {...field} value={field.value ?? ''} />
                         </FormControl>
                         <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
                           <span className="text-muted-foreground sm:text-sm">%</span>
