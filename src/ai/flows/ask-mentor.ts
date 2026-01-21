@@ -10,7 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { StructuralInsightInputSchema } from './structural-insight';
+import { StructuralInsightInputSchema } from '../schemas';
 
 const AskMentorInputSchema = z.object({
   question: z.string().describe("The user's question for the financial mentor."),
