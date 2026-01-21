@@ -15,6 +15,13 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   Card,
   CardContent,
   CardDescription,
@@ -25,10 +32,11 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useTransition } from 'react';
 import { saveFinancials } from '@/lib/actions';
-import { ArrowRight, DollarSign } from 'lucide-react';
+import { ArrowRight, DollarSign, Euro, PoundSterling } from 'lucide-react';
 import type { FinancialProfile } from '@/lib/types';
 
 const formSchema = z.object({
+  currency: z.enum(['USD', 'EUR', 'GBP']).default('USD'),
   monthlyIncome: z.coerce.number().min(0, 'Income must be positive.'),
   monthlyExpenses: z.coerce.number().min(0, 'Expenses must be positive.'),
   totalSavings: z.coerce.number().min(0, 'Savings must be positive.'),
@@ -41,6 +49,12 @@ interface HookFlowProps {
   onGuestSubmit?: (values: FinancialProfile) => void;
 }
 
+const currencyIcons = {
+  USD: DollarSign,
+  EUR: Euro,
+  GBP: PoundSterling,
+};
+
 export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowProps) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -48,6 +62,7 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      currency: 'USD',
       monthlyIncome: '' as any,
       monthlyExpenses: '' as any,
       totalSavings: '' as any,
@@ -55,6 +70,9 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
       debtInterestRate: '' as any,
     },
   });
+
+  const selectedCurrency = form.watch('currency');
+  const CurrencyIcon = currencyIcons[selectedCurrency];
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     if (isGuest && onGuestSubmit) {
@@ -99,12 +117,34 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
             <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
               <FormField
                 control={form.control}
+                name="currency"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel>Currency</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select your currency" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="USD">🇺🇸 USD - US Dollar</SelectItem>
+                        <SelectItem value="EUR">🇪🇺 EUR - Euro</SelectItem>
+                        <SelectItem value="GBP">🇬🇧 GBP - British Pound</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="monthlyIncome"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Gross Monthly Income</FormLabel>
                     <div className="relative">
-                      <InputAdornment><DollarSign className="h-4 w-4" /></InputAdornment>
+                      <InputAdornment><CurrencyIcon className="h-4 w-4" /></InputAdornment>
                       <FormControl>
                         <Input type="number" placeholder="5000" className="pl-8" {...field} />
                       </FormControl>
@@ -120,7 +160,7 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
                   <FormItem>
                     <FormLabel>Monthly Expenses</FormLabel>
                     <div className="relative">
-                      <InputAdornment><DollarSign className="h-4 w-4" /></InputAdornment>
+                      <InputAdornment><CurrencyIcon className="h-4 w-4" /></InputAdornment>
                       <FormControl>
                         <Input type="number" placeholder="3500" className="pl-8" {...field} />
                       </FormControl>
@@ -136,7 +176,7 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
                   <FormItem>
                     <FormLabel>Total Savings</FormLabel>
                     <div className="relative">
-                      <InputAdornment><DollarSign className="h-4 w-4" /></InputAdornment>
+                      <InputAdornment><CurrencyIcon className="h-4 w-4" /></InputAdornment>
                       <FormControl>
                         <Input type="number" placeholder="1000" className="pl-8" {...field} />
                       </FormControl>
@@ -153,7 +193,7 @@ export default function HookFlow({ isGuest = false, onGuestSubmit }: HookFlowPro
                     <FormItem>
                       <FormLabel>Total High-Interest Debt</FormLabel>
                       <div className="relative">
-                        <InputAdornment><DollarSign className="h-4 w-4" /></InputAdornment>
+                        <InputAdornment><CurrencyIcon className="h-4 w-4" /></InputAdornment>
                         <FormControl>
                           <Input type="number" placeholder="10000" className="pl-8" {...field} />
                         </FormControl>

@@ -18,10 +18,9 @@ import { getStructuralInsight } from '@/ai/flows/structural-insight';
 import { askMentor } from '@/ai/flows/ask-mentor';
 
 async function getUid() {
-  const headersList = headers();
+  const headersList = await headers();
   const user = headersList.get('X-User-ID');
   if (!user) {
-    // For guest mode
     return null;
   }
   return user;
@@ -45,7 +44,6 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   const docSnap = await getDoc(userDocRef);
 
   if (docSnap.exists()) {
-    // Annoying timestamp conversion
     const data = docSnap.data();
     if (data.createdAt && data.createdAt instanceof Timestamp) {
       data.createdAt = data.createdAt.toDate().toISOString();
@@ -66,7 +64,7 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
 
 export async function updateUserState(newState: UserState) {
   const uid = await getUid();
-  if (!uid) return; // Guests don't have state to update
+  if (!uid) return;
   const userDocRef = doc(db, 'users', uid);
   await updateDoc(userDocRef, { state: newState });
   revalidatePath('/dashboard');
@@ -74,7 +72,7 @@ export async function updateUserState(newState: UserState) {
 
 export async function saveFinancials(financials: FinancialProfile) {
   const uid = await getUid();
-  if (!uid) return; // Guests don't save financials
+  if (!uid) return;
   const userDocRef = doc(db, 'users', uid);
   await updateDoc(userDocRef, {
     financials: financials,
@@ -109,27 +107,45 @@ export async function getAiReflection(decisions: string) {
 
     return { success: true, reflection: newReflection };
   } catch (error) {
-    console.error('Error getting AI reflection:', error);
-    return { success: false, error: 'Could not generate reflection.' };
+    console.error('[AI Reflection Error]', error);
+    return { success: false, error: 'Could not generate reflection. Please try again.' };
   }
 }
 
 export async function getAiStructuralInsight(financials: FinancialProfile) {
-    try {
-        const insight = await getStructuralInsight(financials);
-        return { success: true, insight };
-    } catch (error) {
-        console.error('Error getting AI structural insight:', error);
-        return { success: false, error: 'Could not generate insight.' };
-    }
+  try {
+    const insight = await getStructuralInsight(financials);
+    return { success: true, insight };
+  } catch (error) {
+    console.error('[AI Structural Insight Error]', {
+      error,
+      financials,
+      timestamp: new Date().toISOString(),
+    });
+    return { 
+      success: false, 
+      error: 'Could not generate insight. Please try again.',
+      canRetry: true,
+    };
+  }
 }
 
-export async function askAiMentor(question: string, financials: FinancialProfile, reflectionHistory: WeeklyReflection[]) {
-    try {
-        const result = await askMentor({ question, financials, reflectionHistory });
-        return { success: true, answer: result.answer };
-    } catch (error) {
-        console.error('Error asking AI mentor:', error);
-        return { success: false, error: 'Could not get an answer.' };
-    }
+export async function askAiMentor(
+  question: string, 
+  financials: FinancialProfile, 
+  reflectionHistory: WeeklyReflection[],
+  currentInsight?: { title: string; problem: string; lever: string } | null
+) {
+  try {
+    const result = await askMentor({ 
+      question, 
+      financials, 
+      reflectionHistory,
+      currentInsight,
+    });
+    return { success: true, answer: result.answer };
+  } catch (error) {
+    console.error('[AI Mentor Error]', error);
+    return { success: false, error: 'Could not get an answer. Please try again.' };
+  }
 }

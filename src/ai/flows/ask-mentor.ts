@@ -1,72 +1,71 @@
 'use server';
 
-/**
- * @fileOverview An AI mentor that answers user questions about their finances.
- *
- * - askMentor - A function that answers the user's question.
- * - AskMentorInput - The input type for the askMentor function.
- * - AskMentorOutput - The return type for the askMentor function.
- */
+import { groq } from '@/ai/groq';
+import type { FinancialProfile, WeeklyReflection } from '@/lib/types';
+import type { AskMentorOutput } from '../schemas';
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import { StructuralInsightInputSchema } from '../schemas';
-
-const AskMentorInputSchema = z.object({
-  question: z.string().describe("The user's question for the financial mentor."),
-  financials: StructuralInsightInputSchema.describe("The user's current financial profile."),
-  reflectionHistory: z.array(z.object({
-    decisions: z.string(),
-    reflection: z.string(),
-  })).describe("The history of the user's weekly reflections and the mentor's feedback.")
-});
-export type AskMentorInput = z.infer<typeof AskMentorInputSchema>;
-
-
-const AskMentorOutputSchema = z.object({
-  answer: z.string().describe("The mentor's answer to the user's question, delivered in a calm, supportive, and educational tone. 2-4 sentences max."),
-});
-export type AskMentorOutput = z.infer<typeof AskMentorOutputSchema>;
-
-
-export async function askMentor(input: AskMentorInput): Promise<AskMentorOutput> {
-  return askMentorFlow(input);
+interface AskMentorInput {
+  question: string;
+  financials: FinancialProfile;
+  reflectionHistory: WeeklyReflection[];
+  currentInsight?: { title: string; problem: string; lever: string } | null;
 }
 
-const prompt = ai.definePrompt({
-  name: 'askMentorPrompt',
-  input: {schema: AskMentorInputSchema},
-  output: {schema: AskMentorOutputSchema},
-  prompt: `You are a calm and supportive financial mentor. Your philosophy is "Foundation First"—prioritize stability (eliminating debt, building emergency savings) before growth. Do not give specific investment advice, predictions, or recommendations to use specific financial products.
+export async function askMentor(input: AskMentorInput): Promise<AskMentorOutput> {
+  const { question, financials, reflectionHistory, currentInsight } = input;
 
-A user has a question. Use their financial profile and reflection history to provide a supportive, educational, and concise answer (2-4 sentences).
+  let prompt = `You are a calm, wise financial mentor. Your philosophy is "Foundation First" - you prioritize stability (eliminating debt, building emergency savings) over growth or investment.
 
-**User's Financial Profile:**
-- Monthly Income: {{{financials.monthlyIncome}}}
-- Monthly Expenses: {{{financials.monthlyExpenses}}}
-- Total Savings: {{{financials.totalSavings}}}
-- Total High-Interest Debt: {{{financials.totalDebt}}}
-- Average Debt Interest Rate: {{{financials.debtInterestRate}}}%
+The user's current financial situation:
+- Monthly Income: $${financials.monthlyIncome}
+- Monthly Expenses: $${financials.monthlyExpenses}
+- Total Savings: $${financials.totalSavings}
+- Total High-Interest Debt: $${financials.totalDebt}
+- Average Debt Interest Rate: ${financials.debtInterestRate}%
+`;
 
-**User's Reflection History:**
-{{#each reflectionHistory}}
-- User Logged: "{{this.decisions}}" -> Your Reflection: "{{this.reflection}}"
-{{/each}}
+  if (currentInsight) {
+    prompt += `
+IMPORTANT CONTEXT - The user's primary structural challenge:
+- Issue: ${currentInsight.title}
+- Problem: ${currentInsight.problem}
+- Recommended Action: ${currentInsight.lever}
 
-**User's Question:**
-"{{{question}}}"
-
-Based on all this context, provide a helpful and safe answer that aligns with the "Foundation First" principle.`,
-});
-
-const askMentorFlow = ai.defineFlow(
-  {
-    name: 'askMentorFlow',
-    inputSchema: AskMentorInputSchema,
-    outputSchema: AskMentorOutputSchema,
-  },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
+When relevant to their question, reference this insight to provide continuity and reinforce the key priority.
+`;
   }
-);
+
+  if (reflectionHistory && reflectionHistory.length > 0) {
+    prompt += `\nThe user's recent reflection history (most recent first):\n`;
+    reflectionHistory.slice(0, 3).forEach(r => {
+      prompt += `- ${r.date}: Decision: "${r.decisions}" | Reflection: "${r.reflection}"\n`;
+    });
+  }
+
+  prompt += `
+The user's question: ${question}
+
+Provide a thoughtful, personalized answer that:
+1. Directly addresses their question
+2. Stays true to the "Foundation First" philosophy
+3. References their specific numbers when relevant
+4. ${currentInsight ? 'Connects to their primary structural insight when applicable' : ''}
+5. Is warm, encouraging, and practical
+
+Keep your answer concise (2-4 sentences max) but actionable.
+
+Return ONLY valid JSON with this exact structure:
+{
+  "answer": "Your response here"
+}`;
+
+  const completion = await groq.chat.completions.create({
+    model: 'llama-3.3-70b-versatile',
+    messages: [{ role: 'user', content: prompt }],
+    temperature: 0.7,
+    response_format: { type: 'json_object' },
+  });
+
+  const result = JSON.parse(completion.choices[0].message.content || '{}');
+  return result as AskMentorOutput;
+}

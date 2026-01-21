@@ -1,43 +1,50 @@
-import type { Metadata } from 'next';
-import './globals.css';
-import { cn } from '@/lib/utils';
-import { AuthProvider } from '@/providers/auth-provider';
-import { Toaster } from '@/components/ui/toaster';
-import { Header } from '@/components/Header';
+import type { Metadata, Viewport } from "next"
+import { Inter } from "next/font/google"
+import "./globals.css"
+import { Toaster } from "@/components/ui/toaster"
+import { AuthProvider } from "@/providers/auth-provider"
+
+const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: 'Foundation First',
-  description: 'Build your financial bedrock before you build your castle.',
-};
+  title: "Foundation Finance",
+  description: "AI-powered financial foundation tracker",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Foundation Finance"
+  }
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  themeColor: '#000000'
+}
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: {
+  children: React.ReactNode
+}) {
   return (
-    <html lang="en" className="h-full">
+    <html lang="en">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="format-detection" content="telephone=no" />
       </head>
-      <body
-        className={cn(
-          'h-full font-body antialiased'
-        )}
-      >
+      <body className={inter.className}>
         <AuthProvider>
-          <div className="flex min-h-full flex-col">
-            <Header />
-            <main className="flex-auto flex flex-col">{children}</main>
+          <div className="min-h-screen bg-background antialiased">
+            {children}
           </div>
           <Toaster />
         </AuthProvider>
       </body>
     </html>
-  );
+  )
 }

@@ -12,6 +12,7 @@ export interface FinancialProfile {
   monthlyExpenses: number;
   totalDebt: number;
   debtInterestRate: number;
+  currency?: "USD" | "EUR" | "GBP";
   totalSavings: number;
 }
 

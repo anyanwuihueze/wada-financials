@@ -70,3 +70,28 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+/* Mobile PWA Optimizations */
+@media (max-width: 768px) {
+  body {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  
+  input, textarea, select {
+    -webkit-user-select: text;
+    user-select: text;
+    font-size: 16px; /* Prevents iOS zoom on input focus */
+  }
+  
+  button {
+    min-height: 44px; /* iOS touch target size */
+  }
+}
+
+/* Prevent pull-to-refresh on mobile */
+body {
+  overscroll-behavior-y: contain;
+}
