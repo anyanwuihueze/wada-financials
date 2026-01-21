@@ -8,9 +8,18 @@
 
 import { ai } from '@/ai/genkit';
 import type { FinancialProfile } from '@/lib/types';
-import { StructuralInsightInputSchema, StructuralInsightOutputSchema, type StructuralInsightOutput } from '../schemas';
+import {
+  StructuralInsightInputSchema,
+  StructuralInsightOutputSchema,
+  type StructuralInsightOutput,
+} from '../schemas';
 
-// Define the prompt OUTSIDE the function (this is usually fine as it's just a template)
+export async function getStructuralInsight(
+  input: FinancialProfile
+): Promise<StructuralInsightOutput> {
+  return structuralInsightFlow(input);
+}
+
 const structuralInsightPrompt = ai.definePrompt({
   name: 'structuralInsightPrompt',
   input: { schema: StructuralInsightInputSchema },
@@ -31,20 +40,14 @@ Calculate the monthly cost of debt: (totalDebt * (debtInterestRate / 100)) / 12.
 Provide a response in the specified format with a clear 'title', 'problem', and 'lever'. The tone should be direct but supportive, not alarming.`,
 });
 
-// Export ONLY the async function
-export async function getStructuralInsight(input: FinancialProfile): Promise<StructuralInsightOutput> {
-  // Define the flow INSIDE the async function
-  const structuralInsightFlow = ai.defineFlow(
-    {
-      name: 'structuralInsightFlow',
-      inputSchema: StructuralInsightInputSchema,
-      outputSchema: StructuralInsightOutputSchema,
-    },
-    async (input) => {
-      const { output } = await structuralInsightPrompt(input);
-      return output!;
-    }
-  );
-  
-  return structuralInsightFlow(input);
-}
+const structuralInsightFlow = ai.defineFlow(
+  {
+    name: 'structuralInsightFlow',
+    inputSchema: StructuralInsightInputSchema,
+    outputSchema: StructuralInsightOutputSchema,
+  },
+  async (input) => {
+    const { output } = await structuralInsightPrompt(input);
+    return output!;
+  }
+);
